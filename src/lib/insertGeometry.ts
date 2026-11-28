@@ -7,7 +7,9 @@
 //   辺の法線角を各コーナーの外角（180° − 内角）ずつ進めて頂点を決める。
 // - 各コーナーは半径 R の円弧で結ぶ。円弧の中心は、そのコーナーを挟む2辺から
 //   それぞれ R だけ内側にあり、二等分線上で中心から (apothem − R) / cos(外角/2) の位置。
-// - 上面は逃げ角の分だけ内接円が小さい（apothem − 厚み × tan(逃げ角)）テーパー形状とする。
+// - 上面（すくい面側）が内接円サイズで、下面は逃げ角の分だけ内接円が小さい
+//   （apothem − 厚み × tan(逃げ角)）テーパー形状とする。
+//   ポジティブインサートの実形状どおり、切れ刃のある上面が大きく、下面へ向かって窄まる。
 
 export type InsertGeometryData = {
   // 三角形ごとの頂点座標 (x, y, z) × 3頂点（非インデックス）
@@ -17,7 +19,7 @@ export type InsertGeometryData = {
   // 下面・上面のアウトライン点列 (x, z)。検証・テスト用
   outlineBottom: [number, number][];
   outlineTop: [number, number][];
-  // 下面アウトラインの最大半径（コーナーRの外端までの距離）
+  // アウトライン（上面・下面とも）の最大半径（コーナーRの外端までの距離）
   maxRadius: number;
 };
 
@@ -73,10 +75,10 @@ function outlinePoints(apothem: number, anglesDeg: number[], cornerRadius: numbe
 
 type V3 = { x: number; y: number; z: number };
 
-// インサート形状（下面アウトラインを上面へテーパーさせた角柱）の三角形列を生成する。
+// インサート形状（下面アウトラインを上面へ向かって逃げ角分だけ広げた角柱）の三角形列を生成する。
 export function buildInsertGeometry(opts: {
   cornerAnglesDeg: number[];
-  // 下面の内接円半径（apothem, mm）
+  // 上面（すくい面側）の内接円半径（apothem, mm）
   inscribedRadius: number;
   // コーナーR（mm）
   cornerRadius: number;
@@ -87,9 +89,9 @@ export function buildInsertGeometry(opts: {
 }): InsertGeometryData {
   const { cornerAnglesDeg, inscribedRadius, cornerRadius, thickness, reliefAngleDeg } = opts;
   const shrink = thickness * Math.tan(reliefAngleDeg * DEG);
-  const topApothem = Math.max(inscribedRadius - shrink, 0.1);
-  const outlineBottom = outlinePoints(inscribedRadius, cornerAnglesDeg, cornerRadius);
-  const outlineTop = outlinePoints(topApothem, cornerAnglesDeg, cornerRadius);
+  const bottomApothem = Math.max(inscribedRadius - shrink, 0.1);
+  const outlineBottom = outlinePoints(bottomApothem, cornerAnglesDeg, cornerRadius);
+  const outlineTop = outlinePoints(inscribedRadius, cornerAnglesDeg, cornerRadius);
   const h = thickness / 2;
 
   const positions: number[] = [];
@@ -123,6 +125,9 @@ export function buildInsertGeometry(opts: {
     tri(centerB, B[k], B[k2]);
   }
 
-  const maxRadius = outlineBottom.reduce((acc, [x, z]) => Math.max(acc, Math.hypot(x, z)), 0);
+  const maxRadius = [...outlineBottom, ...outlineTop].reduce(
+    (acc, [x, z]) => Math.max(acc, Math.hypot(x, z)),
+    0,
+  );
   return { positions, normals, outlineBottom, outlineTop, maxRadius };
 }
