@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { isWebGLAvailable } from '../lib/webgl';
+import { buildInsertGeometry, cornerAnglesFor } from '../lib/insertGeometry';
 
 // dimensions に加えて頂角情報（角数・第1頂角）を受け取り、3/4/6角形と円形（R）を 3D に反映する
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -12,82 +14,74 @@ function box(dimensions: any, apexAngle: any) {
   const height = window.innerHeight / 2
   const sizes = { width, height }
   const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0e13);
   const camera = new THREE.PerspectiveCamera(45, sizes.width / sizes.height, 0.1, 1000);
-  const renderer = new THREE.WebGLRenderer({ canvas: canvas });
+  const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-  //頂点位置計算
-  const APEX = +dimensions.shape;
-  const OBTUSE = 180 - APEX;
+  //寸法・形状パラメータ
+  const APEX: number = apexAngle?.value ? +apexAngle.value : +dimensions.shape;
+  const APEX2: number = apexAngle?.value2 ? +apexAngle.value2 : APEX;
   const REF = +dimensions.reliefAngle!;
   const RS = +dimensions.rSize;
   const TK = +dimensions.thickness!;
-  const TKH = +dimensions.thickness! / 2;
   const IC = +dimensions.inscribedcircle! / 2;
-  const SA_DIFF = TK * Math.tan((Math.PI / 180) * REF);
   const CORNER: number = apexAngle?.corner ? +apexAngle.corner : 4;
-  function cornerheight(apex: number, inscribedcircle: number) {
-    return (
-      (1 /
-        Math.sin(apex * (Math.PI / 180) / 2) -
-        1) *
-      (inscribedcircle - RS)) + inscribedcircle;
-  }
 
-  const basicMaterial = new THREE.MeshBasicMaterial({ color: 0x00ff00, wireframe: true });
+  // スローアウェイチップ（超硬インサート）の質感:
+  // ワイヤーフレームではなく、銀灰色の金属ソリッドで表示する。
+  // 金属は環境の映り込みがないと黒く沈むため、RoomEnvironment を環境マップとして使う。
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = envTexture;
+  const chipMaterial = new THREE.MeshStandardMaterial({
+    color: 0xc9ccd2,
+    metalness: 0.9,
+    roughness: 0.32,
+    flatShading: true,
+  });
   const group = new THREE.Group();
-  const disposables: { dispose: () => void }[] = [basicMaterial];
+  const disposables: { dispose: () => void }[] = [chipMaterial, envTexture, pmrem];
 
+  let outerRadius = IC * 2;
   if (CORNER === 0) {
-    // 円形（R形状）: 内接円を半径とする円柱で表示する
-    const cylinderGeometry = new THREE.CylinderGeometry(IC, IC - SA_DIFF, TK, 48);
+    // 円形（R形状）: 内接円を半径とし、上面が逃げ角の分だけ小さい円柱で表示する
+    const shrink = TK * Math.tan((Math.PI / 180) * REF);
+    const cylinderGeometry = new THREE.CylinderGeometry(Math.max(IC - shrink, 0.1), IC, TK, 64);
     disposables.push(cylinderGeometry);
-    group.add(new THREE.Mesh(cylinderGeometry, basicMaterial));
+    group.add(new THREE.Mesh(cylinderGeometry, chipMaterial));
+    outerRadius = IC;
   } else {
-    // 多角形プリズム: 上面リングは逃げ角の分だけ内接円が小さい
-    const n = CORNER;
-    const topPts: THREE.Vector3[] = [];
-    const bottomPts: THREE.Vector3[] = [];
-    for (let i = 0; i < n; i++) {
-      const apex = i % 2 === 0 ? APEX : OBTUSE;
-      const theta = (i / n) * Math.PI * 2 + Math.PI / 4;
-      const rTop = cornerheight(apex, IC - SA_DIFF);
-      const rBottom = cornerheight(apex, IC);
-      topPts.push(new THREE.Vector3(Math.cos(theta) * rTop, TKH, Math.sin(theta) * rTop));
-      bottomPts.push(new THREE.Vector3(Math.cos(theta) * rBottom, -TKH, Math.sin(theta) * rBottom));
-      // Rコーナー: 各頂点に R サイズの円柱を配置する
-      const cornerCylinder = new THREE.CylinderGeometry(RS, RS, TK, 16);
-      disposables.push(cornerCylinder);
-      const cm = new THREE.Mesh(cornerCylinder, basicMaterial);
-      cm.position.set(Math.cos(theta) * rBottom, 0, Math.sin(theta) * rBottom);
-      group.add(cm);
-    }
-    const positions: number[] = [];
-    const push = (v: THREE.Vector3) => positions.push(v.x, v.y, v.z);
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      // 側面（2三角形）
-      push(bottomPts[i]); push(bottomPts[j]); push(topPts[j]);
-      push(bottomPts[i]); push(topPts[j]); push(topPts[i]);
-      // 上面・下面（中心からのファン）
-      push(new THREE.Vector3(0, TKH, 0)); push(topPts[i]); push(topPts[j]);
-      push(new THREE.Vector3(0, -TKH, 0)); push(bottomPts[j]); push(bottomPts[i]);
-    }
+    // 多角形: 内接円に接する辺とコーナーR円弧からなる実形状（insertGeometry）を表示する
+    let angles = cornerAnglesFor(CORNER, APEX, APEX2);
+    if (angles.length === 0) angles = [90, 90, 90, 90];
+    const data = buildInsertGeometry({
+      cornerAnglesDeg: angles,
+      inscribedRadius: IC,
+      cornerRadius: RS,
+      thickness: TK,
+      reliefAngleDeg: REF,
+    });
     const bufferGeometry = new THREE.BufferGeometry();
-    bufferGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    bufferGeometry.setAttribute('position', new THREE.Float32BufferAttribute(data.positions, 3));
+    bufferGeometry.setAttribute('normal', new THREE.Float32BufferAttribute(data.normals, 3));
     disposables.push(bufferGeometry);
-    group.add(new THREE.Mesh(bufferGeometry, basicMaterial));
+    group.add(new THREE.Mesh(bufferGeometry, chipMaterial));
+    outerRadius = data.maxRadius;
   }
 
-  //光源
-  const light = new THREE.DirectionalLight("#fff", 0.5)
-  const pointLight = new THREE.PointLight("#fff", 1)
-  light.position.set(0, 0, 100);
+  //光源（金属の質感を出すため、複数方向から当てる）
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x30303a, 0.85);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+  keyLight.position.set(30, 50, 40);
+  const fillLight = new THREE.DirectionalLight(0xaac4ff, 0.6);
+  fillLight.position.set(-40, -10, -30);
+  scene.add(hemiLight, keyLight, fillLight);
 
   renderer.setSize(sizes.width, sizes.height);
-  camera.position.set(0, IC * 3, IC * 9);
+  camera.position.set(outerRadius * 0.9, outerRadius * 1.5, outerRadius * 3.1);
 
   scene.add(group);
-  scene.add(light, pointLight);
 
   // OrbitControls: ドラッグ回転・ホイール拡大縮小・自動回転
   const controls = new OrbitControls(camera, renderer.domElement);
