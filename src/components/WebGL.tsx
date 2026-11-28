@@ -6,7 +6,8 @@ import * as THREE from 'three';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function box(dimensions: any) {
-  const canvas = document.querySelector("#webgl")!;
+  const canvas = document.querySelector<HTMLCanvasElement>("#webgl");
+  if (!canvas) return;
   const width = window.innerWidth / 1.2
   const height = window.innerHeight / 2
   const sizes = {
@@ -148,6 +149,7 @@ function box(dimensions: any) {
 
   const clock = new THREE.Clock();
 
+  let rafId = 0;
   const animate = () => {
     renderer.render(scene, camera);
 
@@ -158,16 +160,27 @@ function box(dimensions: any) {
     group.rotateY(0.4 * getDeltaTime)
     group.rotateZ(0.04 * getDeltaTime)
 
-    window.requestAnimationFrame(animate);
+    rafId = window.requestAnimationFrame(animate);
   };
   animate();
+
+  // クリーンアップ：アニメーションループを止め、GPUリソースを解放する。
+  // 入力変更のたびに box() が呼ばれるため、これがないとループとWebGLリソースが溜まり続ける（リーク）。
+  return () => {
+    window.cancelAnimationFrame(rafId);
+    bufferGeometry.dispose();
+    cylinderGeometry.dispose();
+    basicMaterial.dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function WebGL({ dimensions }: any) {
 
   useEffect(() => {
-    box(dimensions);
+    return box(dimensions);
   }, [dimensions])
   return (
     <canvas id='webgl' className='w-full h-full'></canvas>

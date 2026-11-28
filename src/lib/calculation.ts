@@ -13,7 +13,7 @@ export class Calculation {
   constructor(
     thickness?: string,
     inscribedcircle?: string,
-    materialIncirecle?: string,
+    materialIncircle?: string,
     reliefAngle?: string,
     reliefAngle3?: string,
     angleLength?: string,
@@ -27,8 +27,8 @@ export class Calculation {
     if (typeof inscribedcircle === "string") {
       this.INSCRIBEDCIRCLE = Number(inscribedcircle);
     }
-    if (typeof materialIncirecle === "string") {
-      this.MATERIAL_INCIRCLE = Number(materialIncirecle);
+    if (typeof materialIncircle === "string") {
+      this.MATERIAL_INCIRCLE = Number(materialIncircle);
     }
     if (typeof reliefAngle === "string") {
       this.RELIEF_ANGLE = Number(reliefAngle);
