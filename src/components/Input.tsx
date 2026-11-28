@@ -17,9 +17,9 @@ function Input({ label, num, setValue, max = 45, min = 0.001, step = 0.001, opti
   const [adjustment, setAdjustment] = useState<string>("0");
   const [validation, setValidation] = useState({
     isNumSmall: false,
-    numSmallMsg: <p className="text-red-400">入力値が小さ過ぎます。</p>,
+    numSmallMsg: <p className="text-red-400">{`入力値が小さ過ぎます（${min}〜${max} の範囲で入力してください）。`}</p>,
     isNumBig: false,
-    numBigMsg: <p className="text-red-400">入力値が大きい過ぎます。</p>,
+    numBigMsg: <p className="text-red-400">{`入力値が大き過ぎます（${min}〜${max} の範囲で入力してください）。`}</p>,
   });
 
   useEffect(() => {
@@ -68,7 +68,7 @@ function Input({ label, num, setValue, max = 45, min = 0.001, step = 0.001, opti
 
   function validate(e: number): void {
     // 2つのフラグを1回の更新でまとめて設定する（分割すると古い state で上書きし合うため）
-    setValidation((prev) => ({ ...prev, isNumBig: e > max, isNumSmall: e < 0.001 }));
+    setValidation((prev) => ({ ...prev, isNumBig: e > max, isNumSmall: e < min }));
   }
 
   return (
@@ -76,13 +76,13 @@ function Input({ label, num, setValue, max = 45, min = 0.001, step = 0.001, opti
       <div className="flex w-full justify-between">
 
         <label htmlFor={label} className='text-gray-700 dark:text-gray-200'>{label}</label>
-        <label htmlFor={label} className='text-gray-700 dark:text-gray-200'>補正値入力:
-          <input className="mx-3" type="checkbox" name="補正" id="adj" checked={isChecked} onChange={() => handleIsAdj()} />
+        <label htmlFor={`${label}-adj`} className='text-xs text-gray-400 dark:text-gray-400 cursor-pointer select-none'>補正
+          <input className="ml-1 align-middle" type="checkbox" name="補正" id={`${label}-adj`} checked={isChecked} onChange={() => handleIsAdj()} />
         </label>
       </div>
       <div className="flex items-center w-full gap-2">
         <input
-          className='block w-full px-4 py-2 mt-2 text-gray-700 bg-white border border-gray-200 rounded-md dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 focus:border-blue-400 focus:ring-blue-300 focus:ring-opacity-40 dark:focus:border-blue-300 focus:outline-none focus:ring'
+          className={`block w-full px-4 py-2 mt-2 text-gray-700 bg-white border rounded-md dark:bg-gray-800 dark:text-gray-300 focus:ring-opacity-40 focus:outline-none focus:ring ${validation.isNumBig || validation.isNumSmall ? 'border-red-400 focus:border-red-400 focus:ring-red-300 dark:border-red-400' : 'border-gray-200 dark:border-gray-600 focus:border-blue-400 focus:ring-blue-300 dark:focus:border-blue-300'}`}
           id={label}
           type="number"
           value={stock}
@@ -95,7 +95,7 @@ function Input({ label, num, setValue, max = 45, min = 0.001, step = 0.001, opti
           =
           <input
             className='block w-full px-2 py-2 mt-2 text-sm text-gray-700 bg-white border border-gray-200 rounded-md dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 focus:border-blue-400 focus:ring-blue-300 focus:ring-opacity-40 dark:focus:border-blue-300 focus:outline-none focus:ring'
-            id="adj"
+            id={`${label}-adj-value`}
             value={adjustment}
             type="number"
             max={max}

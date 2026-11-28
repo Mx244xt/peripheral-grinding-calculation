@@ -130,9 +130,3 @@ it("W（六角）は計算対象外", () => {
 expect(make({ shape: "80"}, W).cornerHeight()).toBe("計算できません。");
 });
 });
-
-describe("cornerHeight2（第2頂角のコーナー高さ）", () => {
-it("S（value2=90°）: cornerHeight と同じ 1.807mm", () => {
-expect(make({}, S).cornerHeight2()).toBe("1.807mm");
-});
-});

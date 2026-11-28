@@ -148,16 +148,5 @@ export class Calculation {
       return "計算できません。";
     }
   }
-  cornerHeight2(): string {
-    if (this.APEX_ANGLE.corner === 4 && this.APEX_ANGLE.value2 === 90) {
-      return ((Math.sqrt(2) - 1) * (this.INSCRIBEDCIRCLE / 2 - this.R_SIZE)).toFixed(3) + "mm";
-    } else if (this.APEX_ANGLE.corner === 4) {
-      return ((1 / this.sin(this.SHAPE / 2) - 1) * (this.INSCRIBEDCIRCLE / 2 - this.R_SIZE)).toFixed(3) + "mm";
-    } else if (this.APEX_ANGLE.corner === 3) {
-      return (3 / 2 * this.INSCRIBEDCIRCLE - this.R_SIZE).toFixed(3) + "mm";
-    } else {
-      return "計算できません。";
-    }
-  }
 
 }
