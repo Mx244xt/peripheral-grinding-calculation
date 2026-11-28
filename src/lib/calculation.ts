@@ -143,7 +143,10 @@ export class Calculation {
     } else if (this.APEX_ANGLE.corner === 4) {
       return ((1 / this.sin(this.SHAPE / 2) - 1) * (this.INSCRIBEDCIRCLE / 2 - this.R_SIZE)).toFixed(3) + "mm";
     } else if (this.APEX_ANGLE.corner === 3) {
-      return (3 / 2 * this.INSCRIBEDCIRCLE - this.R_SIZE).toFixed(3) + "mm";
+      // 3角形も4角形と同じ定義（内接円からのはみ出し高さ）に統一する。
+      // 旧式「3 ÷ 2 × 内接円 − Rサイズ」は三角形の高さそのものから R を引いた別定義で、
+      // 2026-11-28 にユーザー判断で厳密な定義へ変更した。
+      return ((1 / this.sin(this.SHAPE / 2) - 1) * (this.INSCRIBEDCIRCLE / 2 - this.R_SIZE)).toFixed(3) + "mm";
     } else {
       return "計算できません。";
     }
