@@ -1,4 +1,4 @@
-name: Build React stg on S3
+name: Build React prod on S3
 on:
   push:
       branches:

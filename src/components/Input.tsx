@@ -16,10 +16,6 @@ function Input({ label, num, setValue, max = 45, min = 0.001, step = 0.001, opti
   const [stock, setStock] = useState<string>(num);
   const [adjustment, setAdjustment] = useState<string>("0");
   const [validation, setValidation] = useState({
-    isInvalid: false,
-    invalidMsg: <p className="text-red-400">入力値が無効です。</p>,
-    isIncalculable: false,
-    incalculableMsg: <p className="text-red-400">計算できません。</p>,
     isNumSmall: false,
     numSmallMsg: <p className="text-red-400">入力値が小さ過ぎます。</p>,
     isNumBig: false,
@@ -71,16 +67,8 @@ function Input({ label, num, setValue, max = 45, min = 0.001, step = 0.001, opti
   }
 
   function validate(e: number): void {
-    if (e > max) {
-      setValidation({ ...validation, isNumBig: true })
-    } else {
-      setValidation({ ...validation, isNumBig: false })
-    }
-    if (e < 0.001) {
-      setValidation({ ...validation, isNumSmall: true })
-    } else {
-      setValidation({ ...validation, isNumSmall: false })
-    }
+    // 2つのフラグを1回の更新でまとめて設定する（分割すると古い state で上書きし合うため）
+    setValidation((prev) => ({ ...prev, isNumBig: e > max, isNumSmall: e < 0.001 }));
   }
 
   return (
