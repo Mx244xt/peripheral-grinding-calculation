@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { isWebGLAvailable } from '../lib/webgl';
 
 // dimensions に加えて頂角情報（角数・第1頂角）を受け取り、3/4/6角形と円形（R）を 3D に反映する
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -106,21 +107,45 @@ function box(dimensions: any, apexAngle: any) {
   animate();
 
   // クリーンアップ：アニメーションループを止め、GPUリソースを解放する（WebGLリーク対策）
+  // 注意: forceContextLoss() は呼ばない。このキャンバスは effect の再実行時に再利用されるが、
+  // コンテキストを強制喪失させると次の WebGLRenderer 生成が
+  // "Cannot read properties of null (reading 'precision')" で失敗し、
+  // useEffect 内の例外でアプリ全体が真っ白になるため。
   return () => {
     window.cancelAnimationFrame(rafId);
     controls.dispose();
     disposables.forEach((d) => d.dispose());
     renderer.dispose();
-    renderer.forceContextLoss();
   };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function WebGL({ dimensions, apexAngle }: any) {
+  // WebGL の初期化に失敗しても計算フォーム全体を巻き込まないよう、
+  // 失敗をこのコンポーネント内で隔離し、3D領域だけフォールバック表示にする
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    return box(dimensions, apexAngle);
-  }, [dimensions, apexAngle])
+    if (failed) return;
+    if (!isWebGLAvailable()) {
+      setFailed(true);
+      return;
+    }
+    try {
+      return box(dimensions, apexAngle);
+    } catch (e) {
+      console.error('3Dプレビューの初期化に失敗しました:', e);
+      setFailed(true);
+    }
+  }, [dimensions, apexAngle, failed])
+
+  if (failed) {
+    return (
+      <div>
+        <p className="px-3 py-2 text-xs text-gray-500 dark:text-gray-300">3Dプレビューを表示できません（この端末・ブラウザでは WebGL が利用できないか、初期化に失敗しました）。計算は通常どおり利用できます。</p>
+      </div>
+    )
+  }
   return (
     <div>
       <canvas id='webgl' className='w-full h-full'></canvas>
