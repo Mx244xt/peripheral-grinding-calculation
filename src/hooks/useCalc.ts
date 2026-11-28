@@ -3,7 +3,7 @@ import { Calculation } from '../lib/calculation';
 export type Dimensions = {
   thickness: string;
   inscribedcircle: string;
-  materialIncirecle: string;
+  materialIncircle: string;
   reliefAngle: string;
   reliefAngle3: string;
   angleLength: string;
@@ -23,7 +23,7 @@ function useCalc() {
   const [dimensions, setDimensions] = useState<Dimensions>({
     thickness: "3.18",
     inscribedcircle: "9.525",
-    materialIncirecle: "9.725",
+    materialIncircle: "9.725",
     reliefAngle: "7",
     reliefAngle3: "0",
     angleLength: "1",
@@ -35,10 +35,10 @@ function useCalc() {
     setDimensions({ ...dimensions, thickness: e });
   }, [dimensions]);
   const changInscribedcircle = useCallback((e: string) => {
-    setDimensions({ ...dimensions, inscribedcircle: e, materialIncirecle: (+e + 0.2).toFixed(2) });
+    setDimensions({ ...dimensions, inscribedcircle: e, materialIncircle: (+e + 0.2).toFixed(2) });
   }, [dimensions]);
-  const changMaterialIncirecle = useCallback((e: string) => {
-    setDimensions({ ...dimensions, materialIncirecle: e });
+  const changMaterialIncircle = useCallback((e: string) => {
+    setDimensions({ ...dimensions, materialIncircle: e });
   }, [dimensions]);
   const changReliefAngle = useCallback((e: string) => {
     setDimensions({ ...dimensions, reliefAngle: e });
@@ -68,7 +68,7 @@ function useCalc() {
   const handleChange = {
     changThickness,
     changInscribedcircle,
-    changMaterialIncirecle,
+    changMaterialIncircle,
     changReliefAngle,
     changReliefAngle3,
     changAngleLength,
@@ -80,7 +80,7 @@ function useCalc() {
   const calc = new Calculation(
     dimensions.thickness,
     dimensions.inscribedcircle,
-    dimensions.materialIncirecle,
+    dimensions.materialIncircle,
     dimensions.reliefAngle,
     dimensions.reliefAngle3,
     dimensions.angleLength,
