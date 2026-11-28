@@ -65,6 +65,19 @@ function useCalc() {
   }, [apexAngle])
 
 
+  // よく使うプリセット: 形状・内接円・R・厚みと頂角情報をまとめて設定する
+  const applyPreset = useCallback((preset: { shapeItem: Item; shapeValue: string; inscribedcircle: string; rSize: string; thickness: string }) => {
+    setApexAngle(preset.shapeItem);
+    setDimensions((prev) => ({
+      ...prev,
+      shape: preset.shapeValue,
+      inscribedcircle: preset.inscribedcircle,
+      materialIncircle: (+preset.inscribedcircle + 0.2).toFixed(3),
+      rSize: preset.rSize,
+      thickness: preset.thickness,
+    }));
+  }, []);
+
   const handleChange = {
     changThickness,
     changInscribedcircle,
@@ -89,7 +102,7 @@ function useCalc() {
     apexAngle,
   );
 
-  return { dimensions, handleChange, calc };
+  return { dimensions, handleChange, calc, applyPreset };
 }
 
 export default useCalc

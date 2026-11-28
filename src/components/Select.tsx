@@ -57,8 +57,8 @@ function Select({ label, items, setValue, defaultValue, optionSetValue }: Props)
     <div className='flex flex-col items-start px-3 mt-1 sm:mt-3'>
       <div className="flex w-full justify-between">
         <label htmlFor={label} className='text-gray-700 dark:text-gray-200'>{label}</label>
-        <label htmlFor={label} className='text-gray-700 dark:text-gray-200'>補正値入力:
-          <input className="mx-3" type="checkbox" name="補正" id="adj" checked={isChecked} onChange={() => handleAdjChange()} />
+        <label htmlFor={`${label}-adj`} className='text-xs text-gray-400 dark:text-gray-400 cursor-pointer select-none'>補正
+          <input className="ml-1 align-middle" type="checkbox" name="補正" id={`${label}-adj`} checked={isChecked} onChange={() => handleAdjChange()} />
         </label>
       </div>
       <div className="flex items-center w-full gap-2">
@@ -69,7 +69,7 @@ function Select({ label, items, setValue, defaultValue, optionSetValue }: Props)
           =
           <input
             className='block w-full px-2 py-2 mt-2 text-sm text-gray-700 bg-white border border-gray-200 rounded-md dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 focus:border-blue-400 focus:ring-blue-300 focus:ring-opacity-40 dark:focus:border-blue-300 focus:outline-none focus:ring'
-            id="adj"
+            id={`${label}-adj-value`}
             value={adjustment}
             type="number"
             max={45}
