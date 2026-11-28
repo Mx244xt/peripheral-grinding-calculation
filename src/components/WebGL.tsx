@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { isWebGLAvailable } from '../lib/webgl';
 import { buildInsertGeometry, cornerAnglesFor } from '../lib/insertGeometry';
+import { applyAutoRotate, applyDrag, type Rotation } from '../lib/rotation';
 
 // dimensions に加えて頂角情報（角数・第1頂角）を受け取り、3/4/6角形と円形（R）を 3D に反映する
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -103,10 +104,11 @@ function box(dimensions: any, apexAngle: any) {
   scene.add(group);
 
   // --- 被写体回転の操作状態 ---
-  const TILT_MIN = -0.3; // 傾けの下限（奥へ倒す）
-  const TILT_MAX = 1.15; // 傾けの上限（手前へ倒す。上面が見える範囲に収める）
-  const rot = { x: 0, y: 0 }; // 現在値（ダンピングで target に追随）
-  const rotTarget = { x: 0, y: 0 };
+  // 横回転は lib/rotation の蓄積式で管理する: クランプもラップもせず、
+  // ドラッグ量に応じて 360 度を超えて回り続け、離しても角度が保持される。
+  // 傾けだけが上面の見える範囲にクランプされる。
+  const rot: Rotation = { x: 0, y: 0 }; // 現在値（ダンピングで target に追随）
+  let rotTarget: Rotation = { x: 0, y: 0 };
   let dist = baseDist;
   let distTarget = baseDist;
   let dragging = false;
@@ -114,11 +116,16 @@ function box(dimensions: any, apexAngle: any) {
   const pointers = new Map<number, { x: number; y: number }>();
   let pinchDist = 0;
 
-  const clampTilt = (v: number) => Math.min(TILT_MAX, Math.max(TILT_MIN, v));
   const clampDist = (v: number) => Math.min(maxDist, Math.max(minDist, v));
 
   const onPointerDown = (e: PointerEvent) => {
-    canvas.setPointerCapture(e.pointerId);
+    // 環境によってはポインターキャプチャが例外になることがある。
+    // その場合でもドラッグ自体は継続できるよう、失敗を無視する。
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {
+      // キャプチャできなくても pointers の記録でドラッグを追跡する
+    }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dragging = true;
     lastInteractAt = performance.now();
@@ -136,8 +143,8 @@ function box(dimensions: any, apexAngle: any) {
     lastInteractAt = performance.now();
     if (pointers.size === 1) {
       // ドラッグで被写体を回す（横: ターンテーブル回転 / 縦: 傾け）
-      rotTarget.y += dx * 0.0075;
-      rotTarget.x = clampTilt(rotTarget.x + dy * 0.0075);
+      // 横はドラッグ量に応じて無制限に蓄積される（360度以上回り続ける）
+      rotTarget = applyDrag(rotTarget, dx, dy);
     } else if (pointers.size === 2) {
       // ピンチで拡大縮小（回転とは競合させない）
       const [a, b] = [...pointers.values()];
@@ -168,9 +175,10 @@ function box(dimensions: any, apexAngle: any) {
   let rafId = 0;
   const animate = () => {
     const delta = Math.min(clock.getDelta(), 0.05);
-    // 操作していない間はターンテーブルとしてゆっくり回す（被写体側の回転）
-    if (!dragging && performance.now() - lastInteractAt > 1500) {
-      rotTarget.y += delta * 0.4;
+    // 操作していない間はターンテーブルとしてゆっくり回す（被写体側の回転、蓄積式で全周を回り続ける）
+    // 再開は操作の 3 秒後: 早すぎると、見たい角度で止めた直後に勝手に動き出してしまうため
+    if (!dragging && performance.now() - lastInteractAt > 3000) {
+      rotTarget = applyAutoRotate(rotTarget, delta);
     }
     const ease = 1 - Math.exp(-10 * delta);
     rot.x += (rotTarget.x - rot.x) * ease;
@@ -231,7 +239,7 @@ function WebGL({ dimensions, apexAngle }: any) {
   return (
     <div>
       <canvas id='webgl' className='w-full h-full'></canvas>
-      <p className="px-3 py-1 text-xs text-gray-500 dark:text-gray-300">形状プレビュー（{apexAngle?.corner ? `${apexAngle.corner}角形` : "4角形"}・内接円 {dimensions.inscribedcircle}mm・R {dimensions.rSize}mm を反映）: ドラッグで回転、ピンチ／スクロールで拡大縮小できます。</p>
+      <p className="px-3 py-1 text-xs text-gray-500 dark:text-gray-300">形状プレビュー（{apexAngle?.corner ? `${apexAngle.corner}角形` : "4角形"}・内接円 {dimensions.inscribedcircle}mm・R {dimensions.rSize}mm を反映）: ドラッグで360度回転、ピンチ／スクロールで拡大縮小できます。</p>
     </div>
   )
 }
