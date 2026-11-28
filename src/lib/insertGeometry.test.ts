@@ -43,13 +43,13 @@ describe("buildInsertGeometry（三角形・基準寸法）", () => {
     reliefAngleDeg: RELIEF,
   });
 
-  it("下面の最大半径はコーナーR外端 (apothem − R)/cos(外角/2) + R = 9.125mm", () => {
+  it("上面の最大半径はコーナーR外端 (apothem − R)/cos(外角/2) + R = 9.125mm", () => {
     // 外角 120° → (4.7625 − 0.4)/cos60° + 0.4 = 8.725 + 0.4
     expect(geo.maxRadius).toBeCloseTo(9.125, 3);
   });
 
-  it("アウトラインの全点が内接円の外側かつ最大半径以内にある", () => {
-    for (const [x, z] of geo.outlineBottom) {
+  it("上面アウトラインの全点が内接円の外側かつ最大半径以内にある", () => {
+    for (const [x, z] of geo.outlineTop) {
       const r = Math.hypot(x, z);
       expect(r).toBeGreaterThanOrEqual(A - 1e-9);
       expect(r).toBeLessThanOrEqual(geo.maxRadius + 1e-9);
@@ -57,15 +57,15 @@ describe("buildInsertGeometry（三角形・基準寸法）", () => {
   });
 
   it("3コーナーとも同じ最大半径に達する（正三角形として歪んでいない）", () => {
-    const peaks = geo.outlineBottom.filter(([x, z]) => Math.hypot(x, z) > geo.maxRadius - 1e-6);
+    const peaks = geo.outlineTop.filter(([x, z]) => Math.hypot(x, z) > geo.maxRadius - 1e-6);
     expect(peaks.length).toBe(3);
   });
 
-  it("上面は逃げ角の分だけ小さく、最大半径が下面より小さい", () => {
-    const topMax = geo.outlineTop.reduce((acc, [x, z]) => Math.max(acc, Math.hypot(x, z)), 0);
-    const aTop = A - TK * Math.tan((RELIEF * Math.PI) / 180);
-    expect(topMax).toBeCloseTo((aTop - R) / Math.cos(Math.PI / 3) + R, 3);
-    expect(topMax).toBeLessThan(geo.maxRadius);
+  it("下面は逃げ角の分だけ小さく、最大半径が上面より小さい", () => {
+    const bottomMax = geo.outlineBottom.reduce((acc, [x, z]) => Math.max(acc, Math.hypot(x, z)), 0);
+    const aBottom = A - TK * Math.tan((RELIEF * Math.PI) / 180);
+    expect(bottomMax).toBeCloseTo((aBottom - R) / Math.cos(Math.PI / 3) + R, 3);
+    expect(bottomMax).toBeLessThan(geo.maxRadius);
   });
 
   it("y の範囲は厚みの ±1/2", () => {
