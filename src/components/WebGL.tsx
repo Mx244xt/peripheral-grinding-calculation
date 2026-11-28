@@ -42,9 +42,12 @@ function box(dimensions: any, apexAngle: any) {
     roughness: 0.3,
     flatShading: true,
     envMapIntensity: 1.35,
+    // 上下にも 360 度回して裏返した姿勢でも面が消えたり真っ黒になったりしないよう両面表示にする。
+    // DoubleSide では裏面の法線が自動で反転されるため、ライティングも両面で自然に見える。
+    side: THREE.DoubleSide,
   });
   const group = new THREE.Group();
-  // 回転は Y（ターンテーブル）→ X（傾け）の順で適用し、上面が常に上を向く範囲で動かす
+  // 回転は Y（ターンテーブル）→ X（傾け）の順で適用する。どちらも無制限に回る。
   group.rotation.order = 'YXZ';
   const disposables: { dispose: () => void }[] = [chipMaterial, envTexture, pmrem];
 
@@ -104,9 +107,8 @@ function box(dimensions: any, apexAngle: any) {
   scene.add(group);
 
   // --- 被写体回転の操作状態 ---
-  // 横回転は lib/rotation の蓄積式で管理する: クランプもラップもせず、
+  // 回転は lib/rotation の蓄積式で管理する: 横・縦ともクランプもラップもせず、
   // ドラッグ量に応じて 360 度を超えて回り続け、離しても角度が保持される。
-  // 傾けだけが上面の見える範囲にクランプされる。
   const rot: Rotation = { x: 0, y: 0 }; // 現在値（ダンピングで target に追随）
   let rotTarget: Rotation = { x: 0, y: 0 };
   let dist = baseDist;
@@ -143,7 +145,7 @@ function box(dimensions: any, apexAngle: any) {
     lastInteractAt = performance.now();
     if (pointers.size === 1) {
       // ドラッグで被写体を回す（横: ターンテーブル回転 / 縦: 傾け）
-      // 横はドラッグ量に応じて無制限に蓄積される（360度以上回り続ける）
+      // 横・縦ともドラッグ量に応じて無制限に蓄積される（上下左右に360度以上回り続ける）
       rotTarget = applyDrag(rotTarget, dx, dy);
     } else if (pointers.size === 2) {
       // ピンチで拡大縮小（回転とは競合させない）
@@ -239,7 +241,7 @@ function WebGL({ dimensions, apexAngle }: any) {
   return (
     <div>
       <canvas id='webgl' className='w-full h-full'></canvas>
-      <p className="px-3 py-1 text-xs text-gray-500 dark:text-gray-300">形状プレビュー（{apexAngle?.corner ? `${apexAngle.corner}角形` : "4角形"}・内接円 {dimensions.inscribedcircle}mm・R {dimensions.rSize}mm を反映）: ドラッグで360度回転、ピンチ／スクロールで拡大縮小できます。</p>
+      <p className="px-3 py-1 text-xs text-gray-500 dark:text-gray-300">形状プレビュー（{apexAngle?.corner ? `${apexAngle.corner}角形` : "4角形"}・内接円 {dimensions.inscribedcircle}mm・R {dimensions.rSize}mm を反映）: ドラッグで上下左右に360度回転、ピンチ／スクロールで拡大縮小できます。</p>
     </div>
   )
 }
