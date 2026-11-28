@@ -53,9 +53,9 @@ function box(dimensions: any, apexAngle: any) {
 
   let outerRadius = IC * 2;
   if (CORNER === 0) {
-    // 円形（R形状）: 内接円を半径とし、上面が逃げ角の分だけ小さい円柱で表示する
+    // 円形（R形状）: 内接円を半径とし、下面が逃げ角の分だけ小さい円柱で表示する
     const shrink = TK * Math.tan((Math.PI / 180) * REF);
-    const cylinderGeometry = new THREE.CylinderGeometry(Math.max(IC - shrink, 0.1), IC, TK, 64);
+    const cylinderGeometry = new THREE.CylinderGeometry(IC, Math.max(IC - shrink, 0.1), TK, 64);
     disposables.push(cylinderGeometry);
     group.add(new THREE.Mesh(cylinderGeometry, chipMaterial));
     outerRadius = IC;
