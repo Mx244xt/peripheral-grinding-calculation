@@ -102,7 +102,7 @@ function useCalc() {
     apexAngle,
   );
 
-  return { dimensions, handleChange, calc, applyPreset };
+  return { dimensions, handleChange, calc, applyPreset, apexAngle };
 }
 
 export default useCalc
