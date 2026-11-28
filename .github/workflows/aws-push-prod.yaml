@@ -21,3 +21,12 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: aws s3 cp --recursive --region us-east-1 dist s3://perimeter-grinder-calculation
+
+      # S3へ反映しただけではCloudFrontのキャッシュが残り旧版が配信され続けるため、
+      # デプロイのたびに必ずキャッシュを無効化する（関数電卓のワークフローを手本に2026-11-28追加）
+      - name: Invalidate CloudFront cache
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          CLOUDFRONT_DISTRIBUTION_ID: E2DJCVQGUE40P6
+        run: aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" --paths "/*"
