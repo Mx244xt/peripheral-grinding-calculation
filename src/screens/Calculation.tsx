@@ -14,6 +14,7 @@ function Calculation() {
     calc,
     handleChange,
     applyPreset,
+    apexAngle,
   } = useCalc();
 
   // よく使うプリセット（形状・内接円・R・厚みの代表的な組み合わせ）
@@ -86,7 +87,7 @@ function Calculation() {
         )}
       </div>
       <Accordion label={"図形"} isAccordion={isAccordion.gl} changAccordion={() => WebGLAccordion()} gridNum={true}>
-        <WebGL dimensions={dimensions}/>
+        <WebGL dimensions={dimensions} apexAngle={apexAngle}/>
       </Accordion>
     </>
   )
